@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Financial Calculators</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="stylesheet" href="/css/styles.css">
+</head>
+<body class="bg-gray-100 min-h-screen flex flex-col">
+    <!-- Navigation -->
+    <nav class="bg-blue-600 text-white p-4">
+        <h1 class="text-2xl font-bold">Financial Calculators</h1>
+    </nav>
+
+    <!-- Main Content -->
+    <main class="flex-grow p-4">
+        <div class="flex gap-8">
+            <!-- Calculator Buttons - Fixed width container -->
+            <div id="calculator-buttons" class="space-y-2">
+                <h2 class="text-lg font-semibold mb-4">Calculators</h2>
+                <button id="lumpsum-btn" class="w-full bg-blue-600 text-white p-2 rounded hover:bg-blue-700">
+                    Lumpsum
+                </button>
+                <button id="sip-btn" class="w-full bg-blue-600 text-white p-2 rounded hover:bg-blue-700">
+                    SIP/DCA
+                </button>
+            </div>
+
+            <!-- Calculator Content (initially hidden) -->
+            <div id="calculator-content" class="flex-grow flex">
+                <!-- Input Form Column -->
+                <div class="w-1/3 pr-4">
+                    <!-- Lumpsum Calculator -->
+                    <div id="lumpsum-calculator">
+                        <h2 class="text-2xl font-semibold mb-4">Lumpsum Calculator</h2>
+                        
+                        <div class="bg-white p-6 rounded-lg shadow-md">
+                            <div class="space-y-4">
+                                <div>
+                                    <label class="block font-medium mb-1">Lumpsum Amount</label>
+                                    <input type="text" id="amount" class="w-full p-2 border rounded" placeholder="Enter amount" oninput="formatCurrency(this)">
+                                </div>
+                                <div>
+                                    <label class="block font-medium mb-1">Expected Return Rate (%)</label>
+                                    <input type="number" id="rate" class="w-full p-2 border rounded" placeholder="Enter rate">
+                                </div>
+                                <div>
+                                    <label class="block font-medium mb-1">Number of Years</label>
+                                    <input type="number" id="years" class="w-full p-2 border rounded" placeholder="Enter years">
+                                </div>
+                                <div>
+                                    <label class="block font-medium mb-1">Inflation Rate (%)</label>
+                                    <input type="number" id="inflation" class="w-full p-2 border rounded" placeholder="Enter inflation">
+                                </div>
+                                <button id="calculate" class="w-full bg-blue-600 text-white p-2 rounded hover:bg-blue-700">
+                                    Calculate
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- SIP Calculator -->
+                    <div id="sip-calculator" class="hidden">
+                        <h2 class="text-2xl font-semibold mb-4">SIP/DCA Calculator</h2>
+                        
+                        <div class="bg-white p-6 rounded-lg shadow-md">
+                            <div class="space-y-4">
+                                <div>
+                                    <label class="block font-medium mb-1">SIP Frequency</label>
+                                    <select id="sip-frequency" class="w-full p-2 border rounded">
+                                        <option value="monthly">Monthly</option>
+                                        <option value="yearly">Yearly</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="block font-medium mb-1">SIP/DCA Amount</label>
+                                    <input type="text" id="sip-amount" class="w-full p-2 border rounded" placeholder="Enter amount" oninput="formatCurrency(this)">
+                                </div>
+                                <div>
+                                    <label class="block font-medium mb-1">Expected Return Rate (%)</label>
+                                    <input type="number" id="sip-rate" class="w-full p-2 border rounded" placeholder="Enter rate">
+                                </div>
+                                <div>
+                                    <label class="block font-medium mb-1">Number of Years</label>
+                                    <input type="number" id="sip-years" class="w-full p-2 border rounded" placeholder="Enter years">
+                                </div>
+                                <div>
+                                    <label class="block font-medium mb-1">SIP/DCA Amount Yearly Growth (%)</label>
+                                    <input type="number" id="sip-growth" class="w-full p-2 border rounded" placeholder="Enter growth">
+                                </div>
+                                <div>
+                                    <label class="block font-medium mb-1">Inflation Rate (%)</label>
+                                    <input type="number" id="sip-inflation" class="w-full p-2 border rounded" placeholder="Enter inflation">
+                                </div>
+                                <button id="sip-calculate" class="w-full bg-blue-600 text-white p-2 rounded hover:bg-blue-700">
+                                    Calculate
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Results Column (initially hidden) -->
+                <div id="results-column" class="w-2/3 pl-4 hidden">
+                    <!-- Results Box -->
+                    <div id="results" class="result-container bg-white p-6 rounded-lg shadow-md mb-4" style="min-height: 300px;">
+                        <h3 class="text-xl font-semibold mb-4">Results</h3>
+                        <div id="result-values" class="space-y-2 mb-4"></div>
+                        <div class="mt-4" id="chart-container">
+                            <canvas id="chart"></canvas>
+                        </div>
+                    </div>
+                    
+                    <!-- Yearly Breakdown Box -->
+                    <div id="yearly-breakdown" class="result-container bg-white p-6 rounded-lg shadow-md" style="min-height: 350px;">
+                        <h3 class="text-xl font-semibold mb-4">Yearly Breakdown</h3>
+                        <div id="table-container" style="max-height: 220px;"></div>
+                        <div id="pagination" class="flex justify-center gap-2 mt-3"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-gray-800 text-white p-4 text-center">
+        <p>© 2025 Financial Calculators</p>
+    </footer>
+
+    <script type="module" src="/js/app.js"></script>
+</body>
+</html>

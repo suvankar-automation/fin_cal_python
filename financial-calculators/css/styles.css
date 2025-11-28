@@ -1,0 +1,81 @@
+/* public/css/styles.css */
+
+.result-container { 
+    display: none; 
+}
+
+#calculator-content { 
+    display: none; 
+}
+
+#table-container { 
+    max-height: 200px; 
+    overflow-y: auto; 
+}
+
+.pagination button.active { 
+    background-color: #3b82f6 !important; 
+    color: white !important;
+    border-color: #3b82f6 !important;
+}
+
+#chart-container { 
+    height: 150px; 
+}
+
+/* Improved table styling */
+.yearly-breakdown-table {
+    border-collapse: separate;
+    border-spacing: 0;
+    width: 100%;
+    table-layout: fixed;
+    font-size: 0.875rem;
+}
+
+.yearly-breakdown-table thead th {
+    background-color: #e0f2fe;
+    position: sticky;
+    top: 0;
+    text-align: left;
+    padding: 8px 12px;
+    border: 1px solid #e2e8f0;
+}
+
+.yearly-breakdown-table td {
+    padding: 8px 12px;
+    border: 1px solid #e2e8f0;
+    text-align: left;
+}
+
+.yearly-breakdown-table th:first-child {
+    border-top-left-radius: 0.5rem;
+    width: 15%;
+}
+
+.yearly-breakdown-table th:nth-child(2),
+.yearly-breakdown-table th:nth-child(3),
+.yearly-breakdown-table th:nth-child(4) {
+    width: 28.33%;
+}
+
+.yearly-breakdown-table th:last-child {
+    border-top-right-radius: 0.5rem;
+}
+
+.yearly-breakdown-table tr:last-child td:first-child {
+    border-bottom-left-radius: 0.5rem;
+}
+
+.yearly-breakdown-table tr:last-child td:last-child {
+    border-bottom-right-radius: 0.5rem;
+}
+
+.yearly-breakdown-table tr:nth-child(even) {
+    background-color: #f8fafc;
+}
+
+/* Fixed calculator buttons width */
+#calculator-buttons {
+    width: 12rem;
+    flex-shrink: 0;
+}

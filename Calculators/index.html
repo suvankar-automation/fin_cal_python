@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Financial Calculators</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        .result-container { display: none; }
+        #calculator-content { display: none; }
+        #table-container { max-height: 200px; overflow-y: auto; }
+        .pagination button.active { 
+            background-color: #3b82f6 !important; 
+            color: white !important;
+            border-color: #3b82f6 !important;
+        }
+        #chart-container { height: 150px; }
+        
+        /* Improved table styling */
+        .yearly-breakdown-table {
+            border-collapse: separate;
+            border-spacing: 0;
+            width: 100%;
+            table-layout: fixed;
+            font-size: 0.875rem;
+        }
+        .yearly-breakdown-table thead th {
+            background-color: #e0f2fe;
+            position: sticky;
+            top: 0;
+            text-align: left;
+            padding: 8px 12px;
+            border: 1px solid #e2e8f0;
+        }
+        .yearly-breakdown-table td {
+            padding: 8px 12px;
+            border: 1px solid #e2e8f0;
+            text-align: left;
+        }
+        .yearly-breakdown-table th:first-child {
+            border-top-left-radius: 0.5rem;
+            width: 15%;
+        }
+        .yearly-breakdown-table th:nth-child(2),
+        .yearly-breakdown-table th:nth-child(3),
+        .yearly-breakdown-table th:nth-child(4) {
+            width: 28.33%;
+        }
+        .yearly-breakdown-table th:last-child {
+            border-top-right-radius: 0.5rem;
+        }
+        .yearly-breakdown-table tr:last-child td:first-child {
+            border-bottom-left-radius: 0.5rem;
+        }
+        .yearly-breakdown-table tr:last-child td:last-child {
+            border-bottom-right-radius: 0.5rem;
+        }
+        .yearly-breakdown-table tr:nth-child(even) {
+            background-color: #f8fafc;
+        }
+        
+        /* Fixed calculator buttons width */
+        #calculator-buttons {
+            width: 12rem;
+            flex-shrink: 0;
+        }
+    </style>
+</head>
+<body class="bg-gray-100 min-h-screen flex flex-col">
+    <!-- Navigation -->
+    <nav class="bg-blue-600 text-white p-4">
+        <h1 class="text-2xl font-bold">Financial Calculators</h1>
+    </nav>
+
+    <!-- Main Content -->
+    <main class="flex-grow p-4">
+        <div class="flex gap-8">
+            <!-- Calculator Buttons - Fixed width container -->
+            <div id="calculator-buttons" class="space-y-2">
+                <h2 class="text-lg font-semibold mb-4">Calculators</h2>
+                <button id="lumpsum-btn" class="w-full bg-blue-600 text-white p-2 rounded hover:bg-blue-700">
+                    Lumpsum
+                </button>
+                <button id="sip-btn" class="w-full bg-blue-600 text-white p-2 rounded hover:bg-blue-700">
+                    SIP/DCA
+                </button>
+            </div>
+
+            <!-- Calculator Content (initially hidden) -->
+            <div id="calculator-content" class="flex-grow flex">
+                <!-- Input Form Column -->
+                <div class="w-1/3 pr-4">
+                    <!-- Lumpsum Calculator -->
+                    <div id="lumpsum-calculator">
+                        <h2 class="text-2xl font-semibold mb-4">Lumpsum Calculator</h2>
+                        
+                        <div class="bg-white p-6 rounded-lg shadow-md">
+                            <div class="space-y-4">
+                                <div>
+                                    <label class="block font-medium mb-1">Lumpsum Amount</label>
+                                    <input type="text" id="amount" class="w-full p-2 border rounded" placeholder="Enter amount" oninput="formatCurrency(this)">
+                                </div>
+                                <div>
+                                    <label class="block font-medium mb-1">Expected Return Rate (%)</label>
+                                    <input type="number" id="rate" class="w-full p-2 border rounded" placeholder="Enter rate">
+                                </div>
+                                <div>
+                                    <label class="block font-medium mb-1">Number of Years</label>
+                                    <input type="number" id="years" class="w-full p-2 border rounded" placeholder="Enter years">
+                                </div>
+                                <div>
+                                    <label class="block font-medium mb-1">Inflation Rate (%)</label>
+                                    <input type="number" id="inflation" class="w-full p-2 border rounded" placeholder="Enter inflation">
+                                </div>
+                                <button id="calculate" class="w-full bg-blue-600 text-white p-2 rounded hover:bg-blue-700">
+                                    Calculate
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- SIP Calculator -->
+                    <div id="sip-calculator" class="hidden">
+                        <h2 class="text-2xl font-semibold mb-4">SIP/DCA Calculator</h2>
+                        <p class="text-gray-600">Coming soon...</p>
+                    </div>
+                </div>
+
+                <!-- Results Column (initially hidden) -->
+                <div id="results-column" class="w-2/3 pl-4 hidden">
+                    <!-- Results Box -->
+                    <div id="results" class="result-container bg-white p-6 rounded-lg shadow-md mb-4" style="min-height: 300px;">
+                        <h3 class="text-xl font-semibold mb-4">Results</h3>
+                        <div id="result-values" class="space-y-2 mb-4"></div>
+                        <div class="mt-4" id="chart-container">
+                            <canvas id="chart"></canvas>
+                        </div>
+                    </div>
+                    
+                    <!-- Yearly Breakdown Box -->
+                    <div id="yearly-breakdown" class="result-container bg-white p-6 rounded-lg shadow-md" style="min-height: 350px;">
+                        <h3 class="text-xl font-semibold mb-4">Yearly Breakdown</h3>
+                        <div id="table-container" style="max-height: 220px;"></div>
+                        <div id="pagination" class="flex justify-center gap-2 mt-3"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-gray-800 text-white p-4 text-center">
+        <p>© 2025 Financial Calculators</p>
+    </footer>
+
+    <script>
+        // Format currency as user types
+        function formatCurrency(input) {
+            // Remove all non-digit characters
+            let value = input.value.replace(/\D/g, '');
+            
+            // Format with commas
+            if (value.length > 0) {
+                value = parseInt(value, 10).toLocaleString('en-US');
+            }
+            
+            // Update the input value
+            input.value = value;
+        }
+
+        // Parse formatted currency back to number
+        function parseFormattedCurrency(formattedValue) {
+            return parseFloat(formattedValue.replace(/,/g, '')) || 0;
+        }
+
+        // Clear Lumpsum Calculator inputs
+        function clearLumpsumInputs() {
+            document.getElementById('amount').value = '';
+            document.getElementById('rate').value = '';
+            document.getElementById('years').value = '';
+            document.getElementById('inflation').value = '';
+            document.getElementById('results-column').classList.add('hidden');
+        }
+
+        document.addEventListener('DOMContentLoaded', function() {
+            let currentPage = 1;
+            const rowsPerPage = 5;
+            let allRows = [];
+
+            // Switch between calculators
+            document.getElementById('lumpsum-btn').addEventListener('click', function() {
+                document.getElementById('calculator-content').style.display = 'flex';
+                document.getElementById('results-column').classList.add('hidden');
+                document.getElementById('lumpsum-calculator').classList.remove('hidden');
+                document.getElementById('sip-calculator').classList.add('hidden');
+                clearLumpsumInputs();
+            });
+            
+            document.getElementById('sip-btn').addEventListener('click', function() {
+                document.getElementById('calculator-content').style.display = 'flex';
+                document.getElementById('results-column').classList.add('hidden');
+                document.getElementById('sip-calculator').classList.remove('hidden');
+                document.getElementById('lumpsum-calculator').classList.add('hidden');
+                clearLumpsumInputs();
+            });
+
+            // Calculate function
+            document.getElementById('calculate').addEventListener('click', function() {
+                const amount = parseFormattedCurrency(document.getElementById('amount').value);
+                const rate = parseFloat(document.getElementById('rate').value) / 100;
+                const years = parseFloat(document.getElementById('years').value);
+                const inflation = parseFloat(document.getElementById('inflation').value) / 100;
+
+                if (isNaN(amount) || isNaN(rate) || isNaN(years) || isNaN(inflation)) {
+                    alert('Please enter valid numbers in all fields');
+                    return;
+                }
+
+                // Calculate results
+                const futureValue = amount * Math.pow(1 + rate, years);
+                const presentValue = futureValue / Math.pow(1 + inflation, years);
+
+                // Display results (without $)
+                document.getElementById('result-values').innerHTML = `
+                    <div><span class="font-medium">Future Value:</span> ${futureValue.toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ",")}</div>
+                    <div><span class="font-medium">Present Value:</span> ${presentValue.toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ",")}</div>
+                `;
+
+                // Show results section
+                document.getElementById('results-column').classList.remove('hidden');
+                document.getElementById('results').style.display = 'block';
+                document.getElementById('yearly-breakdown').style.display = 'block';
+
+                // Create chart
+                const ctx = document.getElementById('chart').getContext('2d');
+                const labels = Array.from({length: years + 1}, (_, i) => i);
+                const data = labels.map(y => amount * Math.pow(1 + rate, y));
+
+                if (window.myChart) {
+                    window.myChart.destroy();
+                }
+
+                window.myChart = new Chart(ctx, {
+                    type: 'line',
+                    data: {
+                        labels: labels,
+                        datasets: [{
+                            label: 'Investment Growth',
+                            data: data,
+                            borderColor: 'rgb(59, 130, 246)',
+                            backgroundColor: 'rgba(59, 130, 246, 0.1)',
+                            fill: true
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: {
+                                display: false
+                            }
+                        },
+                        scales: {
+                            y: {
+                                beginAtZero: true
+                            }
+                        },
+                        layout: {
+                            padding: {
+                                top: 10,
+                                bottom: 10,
+                                left: 10,
+                                right: 10
+                            }
+                        }
+                    }
+                });
+
+                // Generate table data with exactly 2 decimal places
+                allRows = [];
+                for (let year = 1; year <= years; year++) {
+                    const start = amount * Math.pow(1 + rate, year - 1);
+                    const end = amount * Math.pow(1 + rate, year);
+                    const growth = end - start;
+
+                    allRows.push(`
+                        <tr>
+                            <td>${year}</td>
+                            <td>${start.toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ",")}</td>
+                            <td>${growth.toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ",")}</td>
+                            <td>${end.toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ",")}</td>
+                        </tr>
+                    `);
+                }
+
+                // Display first page
+                currentPage = 1;
+                displayTablePage();
+            });
+
+            function displayTablePage() {
+                const start = (currentPage - 1) * rowsPerPage;
+                const end = start + rowsPerPage;
+                const rowsToShow = allRows.slice(start, end);
+
+                document.getElementById('table-container').innerHTML = `
+                    <table class="yearly-breakdown-table">
+                        <thead>
+                            <tr>
+                                <th>Year</th>
+                                <th>Start Amount</th>
+                                <th>Growth</th>
+                                <th>End Amount</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            ${rowsToShow.join('')}
+                        </tbody>
+                    </table>
+                `;
+
+                // Update pagination buttons
+                updatePagination();
+            }
+
+            function updatePagination() {
+                const totalPages = Math.ceil(allRows.length / rowsPerPage);
+                const paginationDiv = document.getElementById('pagination');
+                paginationDiv.innerHTML = '';
+
+                if (totalPages <= 1) return;
+
+                // First button
+                if (currentPage > 1) {
+                    const firstButton = document.createElement('button');
+                    firstButton.textContent = '« First';
+                    firstButton.className = 'bg-white border border-blue-500 px-3 py-1 rounded text-sm hover:bg-gray-100';
+                    firstButton.addEventListener('click', () => {
+                        currentPage = 1;
+                        displayTablePage();
+                    });
+                    paginationDiv.appendChild(firstButton);
+                }
+
+                // Previous button
+                if (currentPage > 1) {
+                    const prevButton = document.createElement('button');
+                    prevButton.textContent = '‹ Previous';
+                    prevButton.className = 'bg-white border border-blue-500 px-3 py-1 rounded text-sm hover:bg-gray-100';
+                    prevButton.addEventListener('click', () => {
+                        currentPage--;
+                        displayTablePage();
+                    });
+                    paginationDiv.appendChild(prevButton);
+                }
+
+                // Page numbers
+                const maxVisiblePages = 5;
+                let startPage = Math.max(1, currentPage - Math.floor(maxVisiblePages / 2));
+                let endPage = Math.min(totalPages, startPage + maxVisiblePages - 1);
+
+                if (endPage - startPage + 1 < maxVisiblePages) {
+                    startPage = Math.max(1, endPage - maxVisiblePages + 1);
+                }
+
+                if (startPage > 1) {
+                    const ellipsis = document.createElement('span');
+                    ellipsis.textContent = '...';
+                    ellipsis.className = 'px-2 text-sm';
+                    paginationDiv.appendChild(ellipsis);
+                }
+
+                for (let i = startPage; i <= endPage; i++) {
+                    const pageButton = document.createElement('button');
+                    pageButton.textContent = i;
+                    pageButton.className = `bg-white border border-blue-500 px-3 py-1 rounded text-sm hover:bg-gray-100 ${currentPage === i ? 'active' : ''}`;
+                    pageButton.addEventListener('click', () => {
+                        currentPage = i;
+                        displayTablePage();
+                    });
+                    paginationDiv.appendChild(pageButton);
+                }
+
+                if (endPage < totalPages) {
+                    const ellipsis = document.createElement('span');
+                    ellipsis.textContent = '...';
+                    ellipsis.className = 'px-2 text-sm';
+                    paginationDiv.appendChild(ellipsis);
+                }
+
+                // Next button
+                if (currentPage < totalPages) {
+                    const nextButton = document.createElement('button');
+                    nextButton.textContent = 'Next ›';
+                    nextButton.className = 'bg-white border border-blue-500 px-3 py-1 rounded text-sm hover:bg-gray-100';
+                    nextButton.addEventListener('click', () => {
+                        currentPage++;
+                        displayTablePage();
+                    });
+                    paginationDiv.appendChild(nextButton);
+                }
+
+                // Last button
+                if (currentPage < totalPages) {
+                    const lastButton = document.createElement('button');
+                    lastButton.textContent = 'Last »';
+                    lastButton.className = 'bg-white border border-blue-500 px-3 py-1 rounded text-sm hover:bg-gray-100';
+                    lastButton.addEventListener('click', () => {
+                        currentPage = totalPages;
+                        displayTablePage();
+                    });
+                    paginationDiv.appendChild(lastButton);
+                }
+            }
+        });
+    </script>
+</body>
+</html>

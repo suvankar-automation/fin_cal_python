@@ -1,0 +1,525 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Financial Calculators</title>
+    <!-- Tailwind CSS CDN for styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body {
+            font-family: 'Arial', sans-serif;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+        .nav-title {
+            margin-left: 0;
+            padding-left: 0;
+        }
+        footer {
+            margin-top: auto;
+        }
+        .result-box {
+            height: 320px; /* Adjusted to perfectly fit content */
+            border: 2px solid #3b82f6;
+            border-radius: 0.5rem;
+            padding: 0.75rem;
+            background-color: #f3f4f6;
+            margin-top: 0;
+            width: 100%;
+            display: none;
+            overflow: hidden; /* Changed from auto to hide scrollbar */
+        }
+        .table-box {
+            border: 2px solid #3b82f6;
+            border-radius: 0.5rem;
+            padding: 0.75rem;
+            background-color: #f3f4f6;
+            margin-top: 15px;
+            width: 100%;
+            display: none;
+        }
+        .result-value {
+            font-size: 0.95rem; /* Slightly smaller */
+            font-weight: bold;
+            color: #10b981;
+        }
+        .result-label {
+            font-size: 0.9rem;
+            color: #3b82f6;
+            margin-right: 0.3rem; /* Reduced */
+            display: inline;
+        }
+        canvas {
+            max-width: 100%;
+            height: 100px; /* Smaller chart */
+            margin-top: 8px;
+        }
+        .input-column {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            margin-bottom: 16px;
+        }
+        .calculator-container {
+            display: flex;
+            flex-grow: 1;
+            padding: 16px;
+            gap: 24px;
+        }
+        .calculator-main {
+            display: flex;
+            gap: 30px;
+            align-items: flex-start;
+        }
+        .input-section {
+            flex: 1;
+            min-width: 280px;
+        }
+        .result-section {
+            flex: 1;
+            min-width: 280px;
+        }
+        .button-list {
+            width: 160px;
+            margin-left: 20px;
+        }
+        .calculator-content {
+            flex-grow: 1;
+            display: none;
+        }
+        .calculator-content.active {
+            display: block;
+        }
+        .calculator-button {
+            padding: 0.5rem 0.75rem;
+            font-size: 0.9rem;
+            margin-bottom: 0.5rem;
+            display: block;
+            text-align: center;
+            width: auto;
+            min-width: 110px;
+        }
+        .input-group {
+            width: 100%;
+        }
+        .input-label {
+            font-weight: bold;
+            display: block;
+            margin-bottom: 4px;
+            font-size: 0.95rem;
+        }
+        .compact-input {
+            width: 100%;
+            min-width: 100px;
+            max-width: 280px;
+            padding: 0.5rem;
+            font-size: 0.95rem;
+        }
+        .calculation-section {
+            margin-top: 16px;
+        }
+        .amount-in-words {
+            color: #666;
+            font-style: italic;
+            margin-top: 4px;
+            font-size: 0.85rem;
+        }
+        .growth-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 8px;
+            font-size: 0.85rem;
+        }
+        .growth-table th, .growth-table td {
+            padding: 6px 8px;
+            text-align: left;
+            border-bottom: 1px solid #ddd;
+        }
+        .growth-table th {
+            background-color: #f3f4f6;
+            font-weight: bold;
+        }
+        .pagination {
+            display: flex;
+            justify-content: center;
+            margin-top: 10px;
+            gap: 5px;
+        }
+        .pagination button {
+            padding: 4px 8px;
+            border: 1px solid #3b82f6;
+            background-color: white;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 0.85rem;
+        }
+        .pagination button.active {
+            background-color: #3b82f6;
+            color: white;
+        }
+        h3.text-lg {
+            font-size: 1.1rem;
+            margin-bottom: 0.5rem;
+        }
+        #lumpsum-result {
+            line-height: 1.4; /* Tighter line spacing */
+            padding-bottom: 5px;
+        }
+    </style>
+</head>
+<body class="bg-gray-100">
+    <!-- Navigation Bar -->
+    <nav class="bg-blue-600 text-white p-4">
+        <div class="ml-0 pl-0">
+            <h1 class="text-2xl font-bold nav-title">Financial Calculators</h1>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <div class="calculator-container">
+        <div class="button-list">
+            <h2 class="text-lg font-semibold text-gray-800 mb-4">Calculators</h2>
+            <a href="#lumpsum" class="calculator-button bg-blue-600 text-white rounded hover:bg-blue-700">Lumpsum</a>
+            <a href="#sip-dca" class="calculator-button bg-blue-600 text-white rounded hover:bg-blue-700">SIP/DCA</a>
+        </div>
+        <div id="lumpsum" class="calculator-content">
+            <h2 class="text-2xl font-semibold text-gray-800 mb-4">Lumpsum Calculator</h2>
+            <div class="calculator-main">
+                <div class="input-section">
+                    <div class="input-column">
+                        <div class="input-group">
+                            <label for="lumpsum-amount" class="input-label">Lumpsum Amount</label>
+                            <input type="number" id="lumpsum-amount" class="compact-input border rounded" placeholder="Enter amount" step="0.01" required>
+                            <div id="amount-in-words" class="amount-in-words"></div>
+                        </div>
+                        <div class="input-group">
+                            <label for="lumpsum-rate" class="input-label">Expected Return Rate (%)</label>
+                            <input type="number" id="lumpsum-rate" class="compact-input border rounded" placeholder="Enter rate" step="0.01" required>
+                        </div>
+                        <div class="input-group">
+                            <label for="lumpsum-years" class="input-label">Number of Years</label>
+                            <input type="number" id="lumpsum-years" class="compact-input border rounded" placeholder="Enter years" step="0.1" required>
+                        </div>
+                        <div class="input-group">
+                            <label for="lumpsum-inflation" class="input-label">Inflation Rate (%)</label>
+                            <input type="number" id="lumpsum-inflation" class="compact-input border rounded" placeholder="Enter inflation" step="0.01" required>
+                        </div>
+                    </div>
+                    <div class="calculation-section">
+                        <button id="lumpsum-calculate" class="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700">Calculate</button>
+                    </div>
+                </div>
+                <div class="result-section">
+                    <div id="lumpsum-result-box" class="result-box">
+                        <div id="lumpsum-result" class="text-gray-700">Results will appear here after calculation</div>
+                        <canvas id="lumpsum-chart"></canvas>
+                    </div>
+                    
+                    <div id="lumpsum-table-box" class="table-box">
+                        <h3 class="text-lg font-semibold text-gray-800">Year-wise Growth</h3>
+                        <div id="lumpsum-table-container">
+                            <p class="text-gray-500 text-center py-2">Year-wise breakdown will appear here</p>
+                        </div>
+                        <div id="pagination" class="pagination"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div id="sip-dca" class="calculator-content">
+            <h2 class="text-2xl font-semibold text-gray-800 mb-4">SIP/DCA Calculator</h2>
+            <p class="text-gray-600">Coming soon...</p>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <footer class="bg-gray-800 text-white text-center p-4">
+        <p class="text-sm">© 2025 Financial Calculators. All rights reserved.</p>
+    </footer>
+
+    <!-- JavaScript for Lumpsum Calculator -->
+    <script>
+        // Function to convert number to words (US format)
+        function numberToWords(num) {
+            const units = ['', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine'];
+            const teens = ['Ten', 'Eleven', 'Twelve', 'Thirteen', 'Fourteen', 'Fifteen', 'Sixteen', 'Seventeen', 'Eighteen', 'Nineteen'];
+            const tens = ['', 'Ten', 'Twenty', 'Thirty', 'Forty', 'Fifty', 'Sixty', 'Seventy', 'Eighty', 'Ninety'];
+            
+            if (num === 0) return 'Zero';
+            if (num < 0) return 'Negative ' + numberToWords(Math.abs(num));
+            
+            let words = '';
+            
+            if (Math.floor(num / 1000000000) > 0) {
+                words += numberToWords(Math.floor(num / 1000000000)) + ' Billion ';
+                num %= 1000000000;
+            }
+            
+            if (Math.floor(num / 1000000) > 0) {
+                words += numberToWords(Math.floor(num / 1000000)) + ' Million ';
+                num %= 1000000;
+            }
+            
+            if (Math.floor(num / 1000) > 0) {
+                words += numberToWords(Math.floor(num / 1000)) + ' Thousand ';
+                num %= 1000;
+            }
+            
+            if (Math.floor(num / 100) > 0) {
+                words += numberToWords(Math.floor(num / 100)) + ' Hundred ';
+                num %= 100;
+            }
+            
+            if (num > 0) {
+                if (words !== '') words += ' ';
+                
+                if (num < 10) {
+                    words += units[num];
+                } else if (num < 20) {
+                    words += teens[num - 10];
+                } else {
+                    words += tens[Math.floor(num / 10)];
+                    if (num % 10 !== 0) {
+                        words += ' ' + units[num % 10];
+                    }
+                }
+            }
+            
+            return words.trim();
+        }
+
+        // Show amount in words when typing
+        document.getElementById('lumpsum-amount').addEventListener('input', function() {
+            const amount = parseFloat(this.value);
+            const wordsElement = document.getElementById('amount-in-words');
+            
+            if (!isNaN(amount)) {
+                const words = numberToWords(Math.floor(amount)) + 
+                             (amount % 1 !== 0 ? ' and ' + 
+                             numberToWords(Math.floor((amount % 1) * 100)) + ' Cents' : '');
+                wordsElement.textContent = words;
+            } else {
+                wordsElement.textContent = '';
+            }
+        });
+
+        // Pagination variables
+        const rowsPerPage = 8;
+        let currentPage = 1;
+        let allRows = [];
+
+        // Function to display table rows for current page
+        function displayRows() {
+            const start = (currentPage - 1) * rowsPerPage;
+            const end = start + rowsPerPage;
+            const rowsToShow = allRows.slice(start, end);
+            
+            document.getElementById('lumpsum-table-container').innerHTML = `
+                <table class="growth-table">
+                    <thead>
+                        <tr>
+                            <th>Year</th>
+                            <th>Start Amt</th>
+                            <th>Growth</th>
+                            <th>Year-End</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        ${rowsToShow.join('')}
+                    </tbody>
+                </table>
+            `;
+            
+            // Update pagination buttons
+            updatePagination();
+        }
+
+        // Function to update pagination buttons
+        function updatePagination() {
+            const totalPages = Math.ceil(allRows.length / rowsPerPage);
+            const paginationDiv = document.getElementById('pagination');
+            paginationDiv.innerHTML = '';
+            
+            if (totalPages <= 1) return;
+            
+            // Previous button
+            if (currentPage > 1) {
+                const prevButton = document.createElement('button');
+                prevButton.textContent = 'Previous';
+                prevButton.addEventListener('click', () => {
+                    currentPage--;
+                    displayRows();
+                });
+                paginationDiv.appendChild(prevButton);
+            }
+            
+            // Page buttons
+            for (let i = 1; i <= totalPages; i++) {
+                const pageButton = document.createElement('button');
+                pageButton.textContent = i;
+                if (i === currentPage) {
+                    pageButton.classList.add('active');
+                }
+                pageButton.addEventListener('click', () => {
+                    currentPage = i;
+                    displayRows();
+                });
+                paginationDiv.appendChild(pageButton);
+            }
+            
+            // Next button
+            if (currentPage < totalPages) {
+                const nextButton = document.createElement('button');
+                nextButton.textContent = 'Next';
+                nextButton.addEventListener('click', () => {
+                    currentPage++;
+                    displayRows();
+                });
+                paginationDiv.appendChild(nextButton);
+            }
+        }
+
+        // Show selected calculator section when link is clicked
+        document.addEventListener('DOMContentLoaded', function() {
+            // Initially hide all calculators
+            document.querySelectorAll('.calculator-content').forEach(content => {
+                content.classList.remove('active');
+            });
+
+            // Show lumpsum calculator when Lumpsum button is clicked
+            document.querySelector('.calculator-button[href="#lumpsum"]').addEventListener('click', function(e) {
+                e.preventDefault();
+                document.querySelectorAll('.calculator-content').forEach(content => {
+                    content.classList.remove('active');
+                });
+                document.getElementById('lumpsum').classList.add('active');
+            });
+
+            // Show SIP/DCA calculator when SIP/DCA button is clicked
+            document.querySelector('.calculator-button[href="#sip-dca"]').addEventListener('click', function(e) {
+                e.preventDefault();
+                document.querySelectorAll('.calculator-content').forEach(content => {
+                    content.classList.remove('active');
+                });
+                document.getElementById('sip-dca').classList.add('active');
+            });
+
+            // Calculate function for Lumpsum Calculator
+            document.getElementById('lumpsum-calculate').addEventListener('click', () => {
+                const amount = parseFloat(document.getElementById('lumpsum-amount').value);
+                const rate = parseFloat(document.getElementById('lumpsum-rate').value) / 100;
+                const years = parseFloat(document.getElementById('lumpsum-years').value);
+                const inflation = parseFloat(document.getElementById('lumpsum-inflation').value) / 100;
+
+                if (isNaN(amount) || isNaN(rate) || isNaN(years) || isNaN(inflation) || amount <= 0 || rate < 0 || years <= 0 || inflation < 0) {
+                    document.getElementById('lumpsum-result').innerText = 'Please enter valid positive numbers for all fields.';
+                    return;
+                }
+
+                const futureValue = amount * Math.pow(1 + rate, years);
+                const presentEquivalent = futureValue / Math.pow(1 + inflation, years);
+
+                document.getElementById('lumpsum-result').innerHTML = `
+                    <span class="result-label">Future Value:</span><span class="result-value">${futureValue.toFixed(2)}</span><br>
+                    <span class="result-label">Present Value (inflation-adjusted):</span><span class="result-value">${presentEquivalent.toFixed(2)}</span>`;
+                    /* Removed space after the last span */
+
+                // Show the result boxes
+                document.getElementById('lumpsum-result-box').style.display = 'block';
+                document.getElementById('lumpsum-table-box').style.display = 'block';
+
+                // Generate year-wise breakdown rows
+                allRows = [];
+                for (let year = 1; year <= Math.floor(years); year++) {
+                    const startAmount = amount * Math.pow(1 + rate, year - 1);
+                    const yearEndTotal = amount * Math.pow(1 + rate, year);
+                    const growthInYear = yearEndTotal - startAmount;
+
+                    allRows.push(`
+                        <tr>
+                            <td>${year}</td>
+                            <td>${startAmount.toFixed(2)}</td>
+                            <td>${growthInYear.toFixed(2)}</td>
+                            <td>${yearEndTotal.toFixed(2)}</td>
+                        </tr>
+                    `);
+                }
+
+                // Reset to first page and display
+                currentPage = 1;
+                displayRows();
+
+                const ctx = document.getElementById('lumpsum-chart').getContext('2d');
+                const yearsArray = Array.from({ length: Math.floor(years) + 1 }, (_, i) => i);
+                const growthValues = yearsArray.map(year => amount * Math.pow(1 + rate, year));
+
+                if (window.lumpsumChart) {
+                    window.lumpsumChart.destroy();
+                }
+
+                window.lumpsumChart = new Chart(ctx, {
+                    type: 'line',
+                    data: {
+                        labels: yearsArray,
+                        datasets: [{
+                            label: 'Growth',
+                            data: growthValues,
+                            borderColor: 'rgba(59, 130, 246, 1)',
+                            backgroundColor: 'rgba(59, 130, 246, 0.2)',
+                            fill: true,
+                            tension: 0.1
+                        }]
+                    },
+                    options: {
+                        scales: {
+                            x: {
+                                ticks: {
+                                    padding: 6,
+                                    font: { size: 9 },
+                                    maxRotation: 0,
+                                    minRotation: 0
+                                },
+                                title: { 
+                                    display: true, 
+                                    text: 'Years',
+                                    font: { size: 10 }
+                                }
+                            },
+                            y: {
+                                beginAtZero: true,
+                                ticks: { 
+                                    padding: 3,
+                                    font: { size: 9 }
+                                }
+                            }
+                        },
+                        maintainAspectRatio: false,
+                        responsive: true,
+                        height: 100,
+                        layout: {
+                            padding: {
+                                left: 8,
+                                right: 8,
+                                top: 8,
+                                bottom: 12
+                            }
+                        },
+                        plugins: {
+                            legend: {
+                                labels: {
+                                    font: {
+                                        size: 10
+                                    }
+                                }
+                            }
+                        }
+                    }
+                });
+            });
+        });
+    </script>
+    <!-- Include Chart.js for charting -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</body>
+</html>
